@@ -1,0 +1,2288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>License Pac-Man - Dashboard & Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            height: 100%;
+            overscroll-behavior: none;
+            overscroll-behavior-y: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        input, textarea {
+            user-select: text;
+            -webkit-user-select: text;
+            -webkit-touch-callout: default;
+        }
+
+        body {
+            background-color: #0d0f12;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body.game-active {
+            overflow: hidden;
+            height: 100dvh;
+            max-height: 100dvh;
+            padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+
+        /* -------------------------------------------------------------
+           BACKGROUND VIDEO & OVERLAY STYLES
+           ------------------------------------------------------------- */
+        #bg-video {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .video-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(13, 15, 18, 0.75);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Utility: fully hide an element (used for bg video during gameplay) */
+        .hidden {
+            display: none !important;
+        }
+
+        /* -------------------------------------------------------------
+           DASHBOARD 3-COLUMN LAYOUT STYLES
+           ------------------------------------------------------------- */
+        .dashboard-container {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1fr 1.2fr 1fr;
+            gap: 24px;
+            width: 100%;
+            max-width: 1200px;
+            margin: auto;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dash-col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .dash-card {
+            background: rgba(26, 28, 35, 0.85);
+            border: 1px solid #2d2f36;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .dash-card:hover {
+            border-color: #4a4e69;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .card-title {
+            font-family: 'Press Start 2P', cursive, monospace;
+            font-size: 0.75rem;
+            color: #9d4edd;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Card 1: Difficulty Buttons */
+        .difficulty-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .diff-btn {
+            background: rgba(18, 19, 25, 0.8);
+            border: 2px solid #2d2f36;
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #ffffff;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .diff-btn .diff-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #e0e1dd;
+        }
+
+        .diff-btn .diff-desc {
+            font-size: 0.75rem;
+            color: #8d99ae;
+        }
+
+        .diff-btn:hover {
+            border-color: #7b2cbf;
+            background: rgba(29, 27, 42, 0.9);
+            transform: translateX(4px);
+        }
+
+        .diff-btn.active {
+            border-color: #9d4edd;
+            background: rgba(157, 78, 221, 0.25);
+            box-shadow: 0 0 15px rgba(157, 78, 221, 0.4);
+        }
+
+        .diff-btn.active .diff-name {
+            color: #c77dff;
+        }
+
+        /* Card 2: Color Grid */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            justify-items: center;
+            padding: 8px 0;
+        }
+
+        .color-circle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .color-circle:hover {
+            transform: scale(1.15);
+        }
+
+        .color-circle.active {
+            border-color: #ffffff;
+            box-shadow: 0 0 16px rgba(255, 255, 255, 0.8), 0 0 8px currentColor;
+            transform: scale(1.15);
+        }
+
+        /* Center Column: Hero Login */
+        .main-hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 36px 24px;
+            gap: 20px;
+        }
+
+        .neon-title {
+            font-family: 'Press Start 2P', cursive, monospace;
+            font-size: 1.5rem;
+            color: #ffff00;
+            text-shadow: 3px 3px #ff0000, 0 0 20px rgba(255, 255, 0, 0.6);
+            letter-spacing: 2px;
+            line-height: 1.4;
+        }
+
+        .subtitle {
+            font-size: 0.85rem;
+            color: #00ffff;
+            letter-spacing: 1px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.75rem;
+            color: #a0aab8;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .retro-input {
+            width: 100%;
+            background: rgba(17, 18, 23, 0.9);
+            border: 2px solid #2d2f36;
+            border-radius: 8px;
+            padding: 12px 16px;
+            color: #ffffff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .retro-input:focus {
+            border-color: #9d4edd;
+            box-shadow: 0 0 12px rgba(157, 78, 221, 0.4);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #00f0ff 0%, #7b2cbf 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 16px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            letter-spacing: 1px;
+        }
+
+        .btn-play:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.8), 0 0 15px rgba(123, 44, 191, 0.8);
+        }
+
+        .btn-secondary {
+            background: rgba(30, 32, 41, 0.8);
+            color: #00ffff;
+            border: 2px solid #2d2f36;
+            border-radius: 8px;
+            padding: 12px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            border-color: #00ffff;
+            background: rgba(37, 40, 54, 0.9);
+            box-shadow: 0 0 12px rgba(0, 255, 255, 0.3);
+        }
+
+        /* Right Column: Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .mini-card {
+            background: rgba(17, 18, 23, 0.8);
+            border: 1px solid #2d2f36;
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .mini-val {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.85rem;
+            color: #00ffff;
+        }
+
+        .mini-lbl {
+            font-size: 0.65rem;
+            color: #8d99ae;
+            text-transform: uppercase;
+        }
+
+        .leaderboard {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .lb-item {
+            background: rgba(17, 18, 23, 0.8);
+            border-radius: 6px;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.8rem;
+            border-left: 4px solid #7b2cbf;
+        }
+
+        .lb-item:nth-child(1) { border-left-color: #ffff00; color: #ffff00; }
+        .lb-item:nth-child(2) { border-left-color: #e0e0e0; color: #ffffff; }
+        .lb-item:nth-child(3) { border-left-color: #cd7f32; color: #ffb8ae; }
+
+        /* -------------------------------------------------------------
+           GAME CANVAS CABINET STYLES (HIDDEN UNTIL PLAY CLICK)
+           ------------------------------------------------------------- */
+        .arcade-cabinet-container {
+            display: none; /* Initially hidden */
+            position: relative;
+            z-index: 1;
+            flex-direction: column;
+            align-items: center;
+            background: #111118;
+            border: 4px solid #1919a6;
+            border-radius: 16px;
+            box-shadow: 0 0 35px rgba(25, 25, 166, 0.6), inset 0 0 15px rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            animation: fadeIn 0.4s ease-in-out;
+            width: min(520px, 100%);
+            max-height: 100dvh;
+            touch-action: none;
+        }
+
+        .marquee {
+            text-align: center;
+            color: #ffff00;
+            text-shadow: 3px 3px #ff0000, 0 0 10px #ffff00;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+        }
+
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 8px 10px;
+            width: 100%;
+            max-width: 456px;
+            margin-bottom: 12px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.6rem;
+            color: #ffffff;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .hud-title {
+            color: #ff0000;
+        }
+
+        .hud-value {
+            color: #ffffff;
+        }
+
+        .game-wrapper {
+            position: relative;
+            width: min(456px, 100%);
+            aspect-ratio: 456 / 504;
+            height: auto;
+            background-color: #000000;
+            border: 3px solid #1919a6;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+            touch-action: none;
+            flex-shrink: 1;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            touch-action: none;
+        }
+
+        /* Overlay UI & Modal */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .retro-modal {
+            background: #0a0a14;
+            border: 4px solid #2121ff;
+            box-shadow: 0 0 25px #2121ff, inset 0 0 15px #000044;
+            border-radius: 12px;
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            animation: modalPop 0.3s ease-out;
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-header {
+            color: #ffff00;
+            font-size: 0.75rem;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px #ff0000;
+            line-height: 1.4;
+        }
+
+        .modal-question {
+            color: #ffffff;
+            font-size: 0.6rem;
+            line-height: 1.5;
+            margin-bottom: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #1919a6;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-option {
+            background: #111122;
+            color: #00ffff;
+            border: 2px solid #2121ff;
+            border-radius: 6px;
+            padding: 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.55rem;
+            line-height: 1.4;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-align: left;
+        }
+
+        .btn-option:hover {
+            background: #2121ff;
+            color: #ffff00;
+            border-color: #ffff00;
+            box-shadow: 0 0 10px #ffff00;
+            transform: translateY(-2px);
+        }
+
+        .feedback-banner {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 18px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.6rem;
+            border-radius: 6px;
+            display: none;
+            z-index: 20;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(0,0,0,0.8);
+            animation: pulseBanner 0.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulseBanner {
+            0% { transform: translateX(-50%) scale(1); }
+            100% { transform: translateX(-50%) scale(1.05); }
+        }
+
+        .feedback-success {
+            background: #003300;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+        }
+
+        .feedback-error {
+            background: #330000;
+            border: 2px solid #ff0000;
+            color: #ff0000;
+        }
+
+        .start-btn {
+            background: #ff0000;
+            color: #ffffff;
+            border: 3px solid #ffff00;
+            padding: 12px 24px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.7rem;
+            cursor: pointer;
+            border-radius: 8px;
+            box-shadow: 0 0 15px #ff0000;
+            margin-top: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .start-btn:hover {
+            background: #ffff00;
+            color: #000000;
+            box-shadow: 0 0 20px #ffff00;
+        }
+
+        .back-dash-btn {
+            background: #1f222e;
+            color: #00ffff;
+            border: 1px solid #2d2f36;
+            padding: 8px 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .back-dash-btn:hover {
+            border-color: #00ffff;
+            background: #2b2f40;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* -------------------------------------------------------------
+           ON-SCREEN D-PAD (MOBILE / TOUCH)
+           ------------------------------------------------------------- */
+        .mobile-controls {
+            display: none;
+            width: 100%;
+            max-width: 456px;
+            margin-top: 12px;
+            user-select: none;
+            touch-action: none;
+            -webkit-user-select: none;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: 58px 58px 58px;
+            grid-template-rows: 58px 58px 58px;
+            gap: 6px;
+            justify-content: center;
+            margin: 0 auto;
+        }
+
+        .dpad-btn {
+            width: 58px;
+            height: 58px;
+            border: 2px solid #2121ff;
+            border-radius: 10px;
+            background: rgba(17, 17, 40, 0.92);
+            color: #ffff00;
+            font-size: 1.35rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px rgba(33, 33, 255, 0.45), inset 0 0 8px rgba(0, 0, 0, 0.6);
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            cursor: pointer;
+        }
+
+        .dpad-btn:active,
+        .dpad-btn.active {
+            background: #2121ff;
+            color: #000000;
+            border-color: #ffff00;
+            box-shadow: 0 0 16px #ffff00;
+            transform: scale(0.94);
+        }
+
+        .dpad-up    { grid-column: 2; grid-row: 1; }
+        .dpad-left  { grid-column: 1; grid-row: 2; }
+        .dpad-right { grid-column: 3; grid-row: 2; }
+        .dpad-down  { grid-column: 2; grid-row: 3; }
+
+        .dpad-center {
+            grid-column: 2;
+            grid-row: 2;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #2a2a55 0%, #111122 70%);
+            border: 2px solid #1919a6;
+            pointer-events: none;
+        }
+
+        /* Touch / small-screen layout */
+        @media (max-width: 900px), (hover: none) and (pointer: coarse) {
+            .mobile-controls {
+                display: block;
+            }
+
+            .arcade-cabinet-container {
+                padding: 10px 8px 12px;
+                border-width: 3px;
+                width: min(100%, 520px);
+            }
+
+            .marquee {
+                font-size: 0.72rem;
+                margin-bottom: 8px;
+            }
+
+            .hud {
+                max-width: 100%;
+                font-size: 0.48rem;
+                gap: 6px 8px;
+                margin-bottom: 8px;
+            }
+
+            .hud-item {
+                flex: 1 1 18%;
+                min-width: 56px;
+            }
+
+            .hud-value {
+                font-size: 0.52rem;
+            }
+
+            .game-wrapper {
+                width: min(456px, calc(100vw - 28px));
+            }
+
+            .back-dash-btn {
+                margin-top: 8px;
+                padding: 10px 14px;
+                min-height: 40px;
+            }
+
+            .retro-modal {
+                padding: 14px;
+                max-width: min(400px, 94vw);
+            }
+
+            .modal-header {
+                font-size: 0.58rem;
+            }
+
+            .modal-question {
+                font-size: 0.5rem;
+            }
+
+            .btn-option {
+                font-size: 0.48rem;
+                padding: 12px 10px;
+                min-height: 44px;
+            }
+
+            .timer-number {
+                font-size: 0.7rem;
+            }
+        }
+
+        /* Portrait phones: stack HUD, keep maze aspect, D-Pad below */
+        @media (max-width: 600px) and (orientation: portrait) {
+            body.game-active {
+                align-items: flex-start;
+            }
+
+            .arcade-cabinet-container {
+                width: 100%;
+                max-height: 100dvh;
+                overflow: hidden;
+            }
+
+            .hud {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                justify-items: center;
+                row-gap: 8px;
+            }
+
+            .hud-item:first-child {
+                grid-column: 1 / -1;
+            }
+
+            .game-wrapper {
+                width: min(456px, calc(100vw - 24px), calc((100dvh - 280px) * 456 / 504));
+            }
+
+            .dpad {
+                grid-template-columns: 64px 64px 64px;
+                grid-template-rows: 64px 64px 64px;
+            }
+
+            .dpad-btn,
+            .dpad-center {
+                width: 64px;
+                height: 64px;
+            }
+        }
+
+        /* Landscape phones/tablets: compact HUD + D-Pad to the side */
+        @media (max-height: 520px) and (orientation: landscape),
+               (max-width: 900px) and (orientation: landscape) {
+            body.game-active {
+                align-items: stretch;
+            }
+
+            .arcade-cabinet-container {
+                flex-direction: row;
+                flex-wrap: wrap;
+                justify-content: center;
+                align-items: center;
+                gap: 8px 16px;
+                padding: 6px 10px;
+                width: 100%;
+                max-width: 100%;
+                max-height: 100dvh;
+            }
+
+            .marquee {
+                width: 100%;
+                font-size: 0.6rem;
+                margin-bottom: 0;
+            }
+
+            .hud {
+                width: 100%;
+                max-width: 100%;
+                flex-wrap: nowrap;
+                justify-content: space-around;
+                font-size: 0.42rem;
+                margin-bottom: 0;
+                gap: 4px;
+            }
+
+            .hud-item {
+                flex: 1 1 auto;
+                min-width: 0;
+            }
+
+            .hud-value {
+                font-size: 0.46rem;
+            }
+
+            .game-wrapper {
+                width: min(456px, calc(100vh - 90px) * 456 / 504, calc(100vw - 180px));
+            }
+
+            .mobile-controls {
+                width: auto;
+                max-width: none;
+                margin-top: 0;
+            }
+
+            .dpad {
+                grid-template-columns: 48px 48px 48px;
+                grid-template-rows: 48px 48px 48px;
+                gap: 4px;
+            }
+
+            .dpad-btn,
+            .dpad-center {
+                width: 48px;
+                height: 48px;
+                font-size: 1.1rem;
+            }
+
+            .back-dash-btn {
+                width: 100%;
+                margin-top: 0;
+            }
+        }
+
+        /* -------------------------------------------------------------
+           QUESTION TIMER BAR
+           ------------------------------------------------------------- */
+        .timer-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .timer-number {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.75rem;
+            color: #00ffff;
+            min-width: 24px;
+            text-align: right;
+            transition: color 0.3s ease;
+        }
+
+        .timer-number.urgent {
+            color: #ff0000;
+            animation: timerPulse 0.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes timerPulse {
+            0%  { transform: scale(1);    opacity: 1; }
+            100%{ transform: scale(1.15); opacity: 0.8; }
+        }
+
+        .timer-bar-track {
+            flex: 1;
+            height: 10px;
+            background: #1a1a2e;
+            border: 1px solid #2121ff;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .timer-bar-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #00ff99, #00ffff);
+            transition: width 1s linear, background 1s linear;
+        }
+
+        .timer-bar-fill.half {
+            background: linear-gradient(90deg, #ffb800, #ff6600);
+        }
+
+        .timer-bar-fill.urgent {
+            background: linear-gradient(90deg, #ff0000, #ff4444);
+        }
+
+        /* -------------------------------------------------------------
+           LEVEL 2 SPECIAL VICTORY MODAL
+           ------------------------------------------------------------- */
+        #level2-victory-modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 30;
+        }
+
+        .level2-victory-box {
+            background: linear-gradient(160deg, #0a0a20 0%, #0d1a0d 100%);
+            border: 4px solid #00ff88;
+            box-shadow: 0 0 40px rgba(0, 255, 136, 0.7), 0 0 80px rgba(0, 255, 136, 0.3), inset 0 0 20px rgba(0, 255, 136, 0.1);
+            border-radius: 16px;
+            padding: 28px 24px;
+            width: 92%;
+            max-width: 400px;
+            text-align: center;
+            animation: level2Pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            font-family: 'Press Start 2P', monospace;
+        }
+
+        @keyframes level2Pop {
+            0%   { transform: scale(0.5) rotate(-6deg); opacity: 0; }
+            60%  { transform: scale(1.08) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1)   rotate(0deg);  opacity: 1; }
+        }
+
+        .level2-stars {
+            font-size: 1.6rem;
+            letter-spacing: 8px;
+            margin-bottom: 14px;
+            animation: starsPulse 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes starsPulse {
+            0%   { text-shadow: 0 0 8px #ffff00; }
+            100% { text-shadow: 0 0 24px #ffff00, 0 0 48px #ff9900; }
+        }
+
+        .level2-title {
+            color: #00ff88;
+            font-size: 0.8rem;
+            text-shadow: 0 0 12px #00ff88, 2px 2px #004422;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .level2-message {
+            color: #ffffff;
+            font-size: 0.58rem;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            background: rgba(0, 255, 136, 0.08);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 8px;
+            padding: 14px 12px;
+        }
+
+        .level2-score-line {
+            color: #ffff00;
+            font-size: 0.6rem;
+            margin-bottom: 20px;
+            text-shadow: 0 0 8px #ffff00;
+        }
+
+        .level2-btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-level2-menu {
+            background: linear-gradient(135deg, #004422, #007744);
+            color: #00ff88;
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.55rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            letter-spacing: 1px;
+        }
+
+        .btn-level2-menu:hover {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            color: #000000;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.8);
+            transform: translateY(-2px);
+        }
+
+        .btn-level2-dashboard {
+            background: rgba(20, 22, 30, 0.9);
+            color: #00ffff;
+            border: 2px solid #2d2f36;
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-level2-dashboard:hover {
+            border-color: #00ffff;
+            background: rgba(37, 40, 54, 0.9);
+            box-shadow: 0 0 12px rgba(0, 255, 255, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- =========================================================
+         BACKGROUND CINEMATIC VIDEO & FROSTED OVERLAY
+         ========================================================= -->
+    <video id="bg-video" autoplay loop muted playsinline>
+        <source src="pacman-bg.mp4.mp4" type="video/mp4">
+    </video>
+    <div class="video-overlay"></div>
+
+
+    <!-- =========================================================
+         1. DASHBOARD CONTROL PANEL (PRE-GAME 3 COLUMNS)
+         ========================================================= -->
+    <div id="dashboard-container" class="dashboard-container">
+        
+        <!-- COLUMN 1: CONFIGURATION -->
+        <div class="dash-col">
+            <!-- Card 1: Difficulty -->
+            <div class="dash-card">
+                <div class="card-title">🎮 MODO DE JUEGO</div>
+                <div class="difficulty-group">
+                    <button class="diff-btn" data-diff="easy" onclick="selectDifficulty('easy')">
+                        <span class="diff-name">Fácil</span>
+                        <span class="diff-desc">Fantasmas lentos | 4 Vidas</span>
+                    </button>
+                    <button class="diff-btn active" data-diff="medium" onclick="selectDifficulty('medium')">
+                        <span class="diff-name">Medio</span>
+                        <span class="diff-desc">Velocidad Estándar | 3 Vidas</span>
+                    </button>
+                    <button class="diff-btn" data-diff="hard" onclick="selectDifficulty('hard')">
+                        <span class="diff-name">Difícil</span>
+                        <span class="diff-desc">Fantasmas Veloces | 2 Vidas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card 2: Pac-Man Color Selector -->
+            <div class="dash-card">
+                <div class="card-title">🎨 COLOR DEL PAC-MAN</div>
+                <div class="color-grid">
+                    <div class="color-circle active" style="background:#ffff00" data-color="#ffff00" onclick="selectColor('#ffff00', this)"></div>
+                    <div class="color-circle" style="background:#00ffff" data-color="#00ffff" onclick="selectColor('#00ffff', this)"></div>
+                    <div class="color-circle" style="background:#ffb8ff" data-color="#ffb8ff" onclick="selectColor('#ffb8ff', this)"></div>
+                    <div class="color-circle" style="background:#00ff66" data-color="#00ff66" onclick="selectColor('#00ff66', this)"></div>
+                    <div class="color-circle" style="background:#ff9900" data-color="#ff9900" onclick="selectColor('#ff9900', this)"></div>
+                    <div class="color-circle" style="background:#ff3366" data-color="#ff3366" onclick="selectColor('#ff3366', this)"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 2: LOGIN & PLAY ACTION -->
+        <div class="dash-col">
+            <div class="dash-card main-hero">
+                <h1 class="neon-title">LICENSE<br>PAC-MAN</h1>
+                <p class="subtitle">Aprende Licencias Jugando</p>
+
+                <div class="form-group">
+                    <label>Tu Nombre de Jugador</label>
+                    <input type="text" id="player-name-input" placeholder="Ej. CodeMaster" value="Jugador 1" class="retro-input">
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn-play" onclick="launchGameFromDash()">¡JUGAR!</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 3: STATISTICS & LEADERBOARD -->
+        <div class="dash-col">
+            <!-- Card: Stats -->
+            <div class="dash-card">
+                <div class="card-title">📊 ESTADÍSTICAS</div>
+                <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+                    <div class="mini-card">
+                        <span class="mini-val" id="stat-high-score">0</span>
+                        <span class="mini-lbl">Mejor Score</span>
+                    </div>
+                    <div class="mini-card">
+                        <span class="mini-val" id="stat-games-played">0</span>
+                        <span class="mini-lbl">Partidas</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card: Global Top 3 -->
+            <div class="dash-card">
+                <div class="card-title">🏆 TOP 3 - GLOBAL</div>
+                <div class="leaderboard" id="leaderboard-list">
+                    <div class="lb-item"><span>1. CodeRunner</span><span>2450 pts</span></div>
+                    <div class="lb-item"><span>2. OpenSourceHero</span><span>1800 pts</span></div>
+                    <div class="lb-item"><span>3. GPL_Master</span><span>1350 pts</span></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- =========================================================
+         2. ARCADE CANVAS GAME CABINET (HIDDEN INITIALLY)
+         ========================================================= -->
+    <div id="arcade-cabinet-container" class="arcade-cabinet-container">
+        <div class="marquee">LICENSE PAC-MAN</div>
+        
+        <div class="hud">
+            <div class="hud-item">
+                <span class="hud-title">JUGADOR</span>
+                <span id="player-hud-name" class="hud-value" style="color:#00ffff">JUGADOR 1</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-title">SCORE</span>
+                <span id="score-val" class="hud-value">0000</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-title">HIGH</span>
+                <span id="high-score-val" class="hud-value">0000</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-title">DOTS</span>
+                <span id="dots-val" class="hud-value">0/30</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-title">LIVES</span>
+                <span id="lives-val" class="hud-value">3</span>
+            </div>
+        </div>
+
+        <div class="game-wrapper">
+            <canvas id="gameCanvas" width="456" height="504"></canvas>
+
+            <!-- Feedback Banner -->
+            <div id="feedback-banner" class="feedback-banner"></div>
+
+            <!-- Game Over Overlay -->
+            <div id="gameover-overlay" class="overlay" style="display: none;">
+                <h1 style="color:#ff0000; font-family:'Press Start 2P'; font-size: 1.1rem; text-shadow: 3px 3px #ffff00; margin-bottom: 15px;">GAME OVER</h1>
+                <p style="font-size: 0.65rem; font-family:'Press Start 2P'; color: #fff; margin-bottom: 20px;">Puntaje Final: <span id="final-score">0</span></p>
+                <button class="start-btn" onclick="startGame()">REINTENTAR</button>
+                <button class="back-dash-btn" onclick="returnToDashboard()">← Volver al Dashboard</button>
+            </div>
+
+            <!-- Question Modal Overlay -->
+            <div id="question-modal" class="overlay" style="display: none;">
+                <div class="retro-modal">
+                    <div id="q-title" class="modal-header">LICENCIA SOFTWARE</div>
+
+                    <!-- 15-second countdown timer -->
+                    <div class="timer-row">
+                        <span id="q-timer-number" class="timer-number">15</span>
+                        <div class="timer-bar-track">
+                            <div id="q-timer-bar" class="timer-bar-fill"></div>
+                        </div>
+                    </div>
+
+                    <div id="q-text" class="modal-question">Pregunta...</div>
+                    <div id="q-options" class="options-container">
+                        <!-- Option Buttons populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Victory Modal Overlay (Levels 1 and generic) -->
+            <div id="victory-modal" class="overlay" style="display: none;">
+                <div class="retro-modal">
+                    <div class="modal-header">¡FELICITACIONES, GANASTE!</div>
+                    <div class="modal-question">PUNTAJE: <span id="victory-score">0</span></div>
+                    <button class="start-btn" onclick="nextLevel()">SIGUIENTE NIVEL</button>
+                </div>
+            </div>
+
+            <!-- Level 2 Special Victory Modal -->
+            <div id="level2-victory-modal">
+                <div class="level2-victory-box">
+                    <div class="level2-stars">⭐ ⭐ ⭐</div>
+                    <div class="level2-title">¡NIVEL 2 COMPLETADO!</div>
+                    <div class="level2-message">
+                        ¡Felicidades! Ahora sabes un poco más acerca de las licencias del software
+                    </div>
+                    <div class="level2-score-line">
+                        PUNTAJE: <span id="level2-victory-score">0</span> PTS
+                    </div>
+                    <div class="level2-btn-group">
+                        <button class="btn-level2-menu" onclick="continueAfterLevel2()">
+                            🏠 MENÚ PRINCIPAL
+                        </button>
+                        <button class="btn-level2-dashboard" onclick="returnToDashboard()">
+                            ← Ver Estadísticas
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="mobile-controls" class="mobile-controls" aria-hidden="true">
+            <div class="dpad" role="group" aria-label="Controles de movimiento">
+                <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Arriba">▲</button>
+                <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Izquierda">◀</button>
+                <div class="dpad-center" aria-hidden="true"></div>
+                <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Derecha">▶</button>
+                <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Abajo">▼</button>
+            </div>
+        </div>
+
+        <button class="back-dash-btn" onclick="returnToDashboard()">← Volver al Dashboard</button>
+    </div>
+
+
+    <script>
+        // -------------------------------------------------------------
+        // REST API CONSUMPTION FUNCTIONS (http://localhost:3000)
+        // -------------------------------------------------------------
+        async function guardarPuntaje(nombreUsuario, puntajeObtenido, modalidadJuego) {
+            const payload = {
+                usuario: (nombreUsuario && String(nombreUsuario).trim()) || 'Jugador',
+                puntaje: Number(puntajeObtenido) || 0,
+                modalidad: modalidadJuego || 'medium'
+            };
+            try {
+                const response = await fetch('http://localhost:3000/api/partidas', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                    console.error('Error al guardar partida:', data);
+                    return;
+                }
+                console.log('Puntaje registrado en la BD:', data);
+                cargarRanking();
+            } catch (err) {
+                console.error('Error al enviar puntaje a /api/partidas:', err);
+            }
+        }
+
+        async function cargarRanking() {
+            try {
+                const response = await fetch('http://localhost:3000/api/ranking');
+                if (!response.ok) throw new Error('HTTP status ' + response.status);
+                const rankingData = await response.json();
+                
+                const lbList = document.getElementById('leaderboard-list');
+                if (Array.isArray(rankingData) && rankingData.length > 0) {
+                    lbList.innerHTML = '';
+                    rankingData.forEach((item, index) => {
+                        const div = document.createElement('div');
+                        div.className = 'lb-item';
+                        div.innerHTML = `<span>${index + 1}. ${item.usuario} (${item.modalidad || 'Medio'})</span><span>${item.puntaje} pts</span>`;
+                        lbList.appendChild(div);
+                    });
+                }
+            } catch (err) {
+                console.warn('Servidor REST no alcanzable. Usando ranking por defecto.', err);
+            }
+        }
+
+        // On page load, auto-fetch ranking from API
+        window.addEventListener('DOMContentLoaded', () => {
+            cargarRanking();
+        });
+
+
+        // -------------------------------------------------------------
+        // A. DASHBOARD SELECTION STATE & PROFILE MANAGEMENT
+        // -------------------------------------------------------------
+        let selectedDifficulty = 'medium';
+        let selectedPacmanColor = '#ffff00';
+        let userStats = {
+            name: 'Jugador 1',
+            highScore: 0,
+            gamesPlayed: 0,
+            licensesLearned: 7
+        };
+
+        function selectDifficulty(diff) {
+            selectedDifficulty = diff;
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.diff === diff);
+            });
+        }
+
+        function selectColor(colorHex, el) {
+            selectedPacmanColor = colorHex;
+            document.querySelectorAll('.color-circle').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+
+        function saveProfile() {
+            const name = document.getElementById('player-name-input').value.trim() || 'Jugador 1';
+            userStats.name = name;
+            userStats.gamesPlayed++;
+            if (score > userStats.highScore) {
+                userStats.highScore = score;
+            }
+            localStorage.setItem(`pacman_profile_${name}`, JSON.stringify(userStats));
+
+            document.getElementById('stat-high-score').innerText = userStats.highScore;
+            document.getElementById('stat-games-played').innerText = userStats.gamesPlayed;
+
+            // Trigger API save score to REST backend!
+            guardarPuntaje(name, score, selectedDifficulty);
+        }
+
+        // -------------------------------------------------------------
+        // BACKGROUND VIDEO CONTROL (menu only)
+        // -------------------------------------------------------------
+        const bgVideoEl = document.getElementById('bg-video');
+        const videoOverlayEl = document.querySelector('.video-overlay');
+
+        function hideBackgroundVideo() {
+            if (!bgVideoEl) return;
+            bgVideoEl.pause();
+            bgVideoEl.classList.add('hidden');
+            if (videoOverlayEl) videoOverlayEl.classList.add('hidden');
+        }
+
+        function showBackgroundVideo() {
+            if (!bgVideoEl) return;
+            bgVideoEl.classList.remove('hidden');
+            if (videoOverlayEl) videoOverlayEl.classList.remove('hidden');
+            const playPromise = bgVideoEl.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => { /* autoplay may be blocked until user gesture */ });
+            }
+        }
+
+        function launchGameFromDash() {
+            const playerName = document.getElementById('player-name-input').value.trim() || 'JUGADOR 1';
+
+            document.getElementById('player-hud-name').innerText = playerName.toUpperCase().substring(0, 10);
+
+            // Hide Dashboard, Show Canvas
+            document.getElementById('dashboard-container').style.display = 'none';
+            document.getElementById('arcade-cabinet-container').style.display = 'flex';
+            document.body.classList.add('game-active');
+
+            // Stop & hide cinematic background video during gameplay
+            hideBackgroundVideo();
+
+            startGame();
+        }
+
+        function returnToDashboard() {
+            isGameRunning = false;
+            isPaused = false;
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+
+            document.getElementById('arcade-cabinet-container').style.display = 'none';
+            document.getElementById('dashboard-container').style.display = 'grid';
+            document.body.classList.remove('game-active');
+
+            // Restore cinematic background video on the main menu
+            showBackgroundVideo();
+
+            cargarRanking();
+        }
+
+
+        // -------------------------------------------------------------
+        // B. CANVAS PAC-MAN GAME ENGINE & 2D MATRIX MAZE
+        // -------------------------------------------------------------
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const TILE_SIZE = 24;
+        const COLS = 19;
+        const ROWS = 21;
+
+        // Matrix Legend:
+        // 1: Wall (Blue continuous lines)
+        // 0: Empty path
+        // 2: Small dot (Punto normal)
+        // 3: Power Pellet (Píldora de poder en 4 esquinas)
+        // 4: Ghost House / Door area
+        const INITIAL_MAP = [
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+            [1,3,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,3,1],
+            [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+            [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+            [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+            [1,2,1,1,2,1,2,1,1,1,1,1,2,1,2,1,1,2,1],
+            [1,2,2,2,2,1,2,2,2,1,2,2,2,1,2,2,2,2,1],
+            [1,1,1,1,2,1,1,1,0,1,0,1,1,1,2,1,1,1,1],
+            [0,0,0,1,2,1,0,0,0,0,0,0,0,1,2,1,0,0,0],
+            [1,1,1,1,2,1,0,1,1,4,1,1,0,1,2,1,1,1,1],
+            [0,0,0,0,2,0,0,1,4,4,4,1,0,0,2,0,0,0,0],
+            [1,1,1,1,2,1,0,1,1,1,1,1,0,1,2,1,1,1,1],
+            [0,0,0,1,2,1,0,0,0,0,0,0,0,1,2,1,0,0,0],
+            [1,1,1,1,2,1,0,1,1,1,1,1,0,1,2,1,1,1,1],
+            [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],
+            [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+            [1,3,2,1,2,2,2,2,2,0,2,2,2,2,2,1,2,3,1],
+            [1,1,2,1,2,1,2,1,1,1,1,1,2,1,2,1,2,1,1],
+            [1,2,2,2,2,1,2,2,2,1,2,2,2,1,2,2,2,2,1],
+            [1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1],
+            [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+        ];
+
+
+        let map = [];
+
+        // SOFTWARE LICENSE QUESTION BANK — 15 questions
+        const licenseQuestions = [
+            {
+                title: "GNU GPL v3",
+                question: "¿Cuál es la exigencia principal de la licencia copyleft GNU GPL v3?",
+                options: [
+                    "Exige que las obras derivadas también sean código abierto GPL",
+                    "Permite cerrar el código fuente en versiones derivadas",
+                    "Prohíbe por completo cualquier uso comercial del programa"
+                ],
+                correct: 0
+            },
+            {
+                title: "GNU GPL v2 vs v3",
+                question: "¿Qué agrega la GPL v3 respecto a la GPL v2?",
+                options: [
+                    "Elimina la obligación de distribuir el código fuente",
+                    "Incluye protecciones contra tivoización y restricciones de patentes",
+                    "Permite sublicenciar bajo licencias propietarias"
+                ],
+                correct: 1
+            },
+            {
+                title: "Licencia MIT",
+                question: "¿Qué flexibilidad ofrece la Licencia MIT a los desarrolladores?",
+                options: [
+                    "Obliga a compartir las modificaciones con el autor original",
+                    "Permite uso comercial, modificación y cierre del código fuente",
+                    "Expira automáticamente si no se renueva cada año"
+                ],
+                correct: 1
+            },
+            {
+                title: "Licencia MIT",
+                question: "¿Qué debe conservarse siempre al usar software bajo licencia MIT?",
+                options: [
+                    "El nombre del repositorio original en el binario",
+                    "El aviso de copyright y el texto de la licencia",
+                    "Un enlace al sitio web del autor en la documentación"
+                ],
+                correct: 1
+            },
+            {
+                title: "Apache 2.0",
+                question: "¿Qué protección adicional ofrece la licencia Apache 2.0 respecto a MIT?",
+                options: [
+                    "Obliga a liberar modificaciones bajo la misma licencia (copyleft)",
+                    "Incluye una concesión expresa de derechos de patente a los usuarios",
+                    "Prohíbe el uso del software en aplicaciones móviles comerciales"
+                ],
+                correct: 1
+            },
+            {
+                title: "Apache 2.0",
+                question: "¿Puede una empresa incluir código Apache 2.0 en un producto propietario?",
+                options: [
+                    "No, Apache 2.0 es una licencia copyleft que impide eso",
+                    "Sí, siempre que incluya el aviso de licencia y el NOTICE original",
+                    "Solo si paga royalties a la Apache Software Foundation"
+                ],
+                correct: 1
+            },
+            {
+                title: "BSD 2-Clause",
+                question: "¿Cuáles son las dos únicas condiciones de la licencia BSD 2-Clause?",
+                options: [
+                    "Conservar el aviso de copyright y no usar el nombre del autor para promoción",
+                    "Publicar el código fuente modificado y notificar al autor original",
+                    "Mantener la licencia BSD y pagar royalties anuales"
+                ],
+                correct: 0
+            },
+            {
+                title: "BSD 3-Clause",
+                question: "¿Qué cláusula agrega la BSD 3-Clause a la BSD 2-Clause?",
+                options: [
+                    "Obliga a liberar el código fuente de los cambios realizados",
+                    "Prohíbe usar el nombre del proyecto ni de sus colaboradores para endorsar derivados",
+                    "Requiere que las obras derivadas lleven el prefijo 'BSD-' en el nombre"
+                ],
+                correct: 1
+            },
+            {
+                title: "Copyleft vs Permisiva",
+                question: "¿Cuál es la diferencia clave entre licencias Copyleft y Permisivas?",
+                options: [
+                    "Las permisivas prohíben el uso comercial; las copyleft lo permiten",
+                    "Las copyleft exigen que las obras derivadas mantengan la misma licencia libre",
+                    "Las permisivas requieren incluir el código fuente completo en distribuciones"
+                ],
+                correct: 1
+            },
+            {
+                title: "LGPL",
+                question: "¿Cuál es el propósito de la GNU LGPL (Lesser GPL)?",
+                options: [
+                    "Permitir que programas propietarios enlacen con bibliotecas LGPL sin volverse GPL",
+                    "Impedir cualquier uso de la biblioteca en software comercial",
+                    "Reemplazar a la GPL v3 para proyectos de escritorio"
+                ],
+                correct: 0
+            },
+            {
+                title: "MPL 2.0",
+                question: "¿Qué caracteriza a la Mozilla Public License 2.0 (MPL)?",
+                options: [
+                    "Es una licencia copyleft fuerte, igual que la GPL",
+                    "Es una licencia permisiva que no requiere compartir ningún cambio",
+                    "Es un copyleft por archivo: solo obliga a liberar los archivos MPL modificados"
+                ],
+                correct: 2
+            },
+            {
+                title: "Software Propietario",
+                question: "¿Qué restricción define al software propietario (privativo)?",
+                options: [
+                    "Solo puede ejecutarse en hardware del fabricante original",
+                    "El código fuente no es público y el uso está regulado por un EULA restrictivo",
+                    "Requiere pago de licencia anual sin excepción para individuos"
+                ],
+                correct: 1
+            },
+            {
+                title: "Creative Commons CC0",
+                question: "¿Qué significa publicar software bajo Creative Commons CC0?",
+                options: [
+                    "El autor renuncia a todos los derechos, equivale al Dominio Público",
+                    "Solo se permite uso educativo sin fines de lucro",
+                    "Obliga a dar crédito al autor en todas las distribuciones"
+                ],
+                correct: 0
+            },
+            {
+                title: "Creative Commons BY-SA",
+                question: "¿Qué implica la cláusula 'ShareAlike' (SA) en Creative Commons?",
+                options: [
+                    "Permite compartir solo en redes sociales con atribución",
+                    "Las obras derivadas deben distribuirse bajo la misma licencia CC BY-SA",
+                    "El autor debe compartir ganancias comerciales con los contribuidores"
+                ],
+                correct: 1
+            },
+            {
+                title: "Dominio Público",
+                question: "¿Qué implica que un programa esté en el Dominio Público?",
+                options: [
+                    "Sin derechos de autor; cualquiera puede usarlo, modificarlo y venderlo",
+                    "Es propiedad del Estado y requiere permiso gubernamental de uso",
+                    "Requiere pagar regalías a la FSF trimestralmente"
+                ],
+                correct: 0
+            }
+        ];
+
+        const LEVEL_MAPS = [
+            // Level 1 — 21 rows × 19 cols (matches ROWS = 21, COLS = 19)
+            [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],  // row 0
+                [1,3,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,3,1],  // row 1
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 2
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 3
+                [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],  // row 4
+                [1,2,1,1,2,1,2,1,1,1,1,1,2,1,2,1,1,2,1],  // row 5
+                [1,2,2,2,2,1,2,2,2,1,2,2,2,1,2,2,2,2,1],  // row 6
+                [1,1,1,1,2,1,1,1,0,1,0,1,1,1,2,1,1,1,1],  // row 7
+                [0,0,0,1,2,1,0,0,0,0,0,0,0,1,2,1,0,0,0],  // row 8
+                [1,1,1,1,2,1,0,1,1,4,1,1,0,1,2,1,1,1,1],  // row 9
+                [0,0,0,0,2,0,0,1,4,4,4,1,0,0,2,0,0,0,0],  // row 10
+                [1,1,1,1,2,1,0,1,1,1,1,1,0,1,2,1,1,1,1],  // row 11
+                [0,0,0,1,2,1,0,0,0,0,0,0,0,1,2,1,0,0,0],  // row 12
+                [1,1,1,1,2,1,2,1,1,1,1,1,2,1,2,1,1,1,1],  // row 13
+                [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],  // row 14
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 15
+                [1,3,2,1,2,2,2,2,2,0,2,2,2,2,2,1,2,3,1],  // row 16
+                [1,1,2,1,2,1,2,1,1,1,1,1,2,1,2,1,2,1,1],  // row 17
+                [1,2,2,2,2,1,2,2,2,1,2,2,2,1,2,2,2,2,1],  // row 18
+                [1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1],  // row 19
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]   // row 20
+            ],
+            // Level 2 — 21 rows × 19 cols
+            [
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],  // row 0
+                [1,3,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,3,1],  // row 1
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 2
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 3
+                [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],  // row 4
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 5
+                [1,2,2,2,2,1,1,1,2,1,2,1,1,1,2,2,2,2,1],  // row 6
+                [1,1,1,1,2,1,0,0,0,0,0,0,0,1,2,1,1,1,1],  // row 7
+                [0,0,0,1,2,1,0,1,1,4,1,1,0,1,2,1,0,0,0],  // row 8
+                [1,1,1,1,2,1,0,1,0,0,0,1,0,1,2,1,1,1,1],  // row 9
+                [0,0,0,0,2,0,0,0,0,0,0,0,0,0,2,0,0,0,0],  // row 10
+                [1,1,1,1,2,1,0,1,0,0,0,1,0,1,2,1,1,1,1],  // row 11
+                [0,0,0,1,2,1,0,1,1,1,1,1,0,1,2,1,0,0,0],  // row 12
+                [1,1,1,1,2,1,0,0,0,0,0,0,0,1,2,1,1,1,1],  // row 13
+                [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],  // row 14
+                [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],  // row 15
+                [1,3,2,2,2,2,2,2,2,0,2,2,2,2,2,2,2,3,1],  // row 16
+                [1,1,2,1,2,1,2,1,1,1,1,1,2,1,2,1,2,1,1],  // row 17
+                [1,2,2,2,2,1,2,2,2,1,2,2,2,1,2,2,2,2,1],  // row 18
+                [1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1],  // row 19
+                [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]   // row 20
+            ]
+        ];
+
+        let questionPool = [];
+        let questionTimerInterval = null;  // Stores the active countdown interval
+        const QUESTION_TIME_LIMIT = 15;    // Seconds per question
+
+        // Game State Variables
+        let score = 0;
+        let highScore = userStats.highScore;
+        let lives = 3;
+        let dotsEatenTotal = 0;
+        let dotsSessionCount = 0; // Trigger question at 30
+        let currentLevel = 1;
+        let isGameRunning = false;
+        let isPaused = false;
+        let animFrameId = null;
+        let frightenedTimer = 0;
+
+        // Pac-Man Entity
+        let pacman = {
+            x: 9 * TILE_SIZE + TILE_SIZE / 2,
+            y: 16 * TILE_SIZE + TILE_SIZE / 2,
+            radius: 9,
+            speed: 2,
+            dirX: 0,
+            dirY: 0,
+            nextDirX: 0,
+            nextDirY: 0,
+            mouthAngle: 0.2,
+            mouthSpeed: 0.03
+        };
+
+        // Ghost Entities
+        let ghosts = [
+            { id: 'blinky', color: '#ff0000', x: 9 * TILE_SIZE + TILE_SIZE / 2, y: 8 * TILE_SIZE + TILE_SIZE / 2, dirX: 1, dirY: 0, speed: 2 },
+            { id: 'pinky', color: '#ffb8ff', x: 9 * TILE_SIZE + TILE_SIZE / 2, y: 10 * TILE_SIZE + TILE_SIZE / 2, dirX: -1, dirY: 0, speed: 2 },
+            { id: 'inky', color: '#00ffff', x: 8 * TILE_SIZE + TILE_SIZE / 2, y: 10 * TILE_SIZE + TILE_SIZE / 2, dirX: 0, dirY: -1, speed: 2 },
+            { id: 'clyde', color: '#ffb852', x: 10 * TILE_SIZE + TILE_SIZE / 2, y: 10 * TILE_SIZE + TILE_SIZE / 2, dirX: 0, dirY: 1, speed: 2 }
+        ];
+
+        function startGame(level = 1) {
+            currentLevel = level;
+
+            // --- Fallback guard: if level index is out of range, default to level 1 ---
+            const levelIndex = currentLevel - 1;
+            if (!LEVEL_MAPS[levelIndex] || !Array.isArray(LEVEL_MAPS[levelIndex]) || LEVEL_MAPS[levelIndex].length !== ROWS) {
+                console.warn(`[startGame] LEVEL_MAPS[${levelIndex}] is missing or has wrong row count. Falling back to INITIAL_MAP.`);
+                map = INITIAL_MAP.map(row => [...row]);
+            } else {
+                map = LEVEL_MAPS[levelIndex].map(row => [...row]);
+            }
+
+            score = 0;
+            dotsEatenTotal = 0;
+            dotsSessionCount = 0;
+            frightenedTimer = 0;
+            isPaused = false;
+
+            let ghostSpeed = 2.0;
+            if (selectedDifficulty === 'easy') {
+                ghostSpeed = 1.5;
+                lives = 4;
+            } else if (selectedDifficulty === 'medium') {
+                ghostSpeed = 2.0;
+                lives = 3;
+            } else if (selectedDifficulty === 'hard') {
+                ghostSpeed = 2.5;
+                lives = 2;
+            }
+
+            ghosts.forEach(g => g.speed = ghostSpeed);
+
+            resetPositions();
+            resetQuestionPool();
+
+            document.getElementById('gameover-overlay').style.display = 'none';
+            document.getElementById('question-modal').style.display = 'none';
+
+            updateHUD();
+
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+            isGameRunning = true;
+            gameLoop();
+        }
+
+        function resetPositions() {
+            pacman.x = 9 * TILE_SIZE + TILE_SIZE / 2;
+            pacman.y = 16 * TILE_SIZE + TILE_SIZE / 2;
+            pacman.dirX = 0; pacman.dirY = 0;
+            pacman.nextDirX = 0; pacman.nextDirY = 0;
+
+            ghosts[0].x = 9 * TILE_SIZE + TILE_SIZE / 2; ghosts[0].y = 8 * TILE_SIZE + TILE_SIZE / 2; ghosts[0].dirX = 1; ghosts[0].dirY = 0;
+            ghosts[1].x = 9 * TILE_SIZE + TILE_SIZE / 2; ghosts[1].y = 10 * TILE_SIZE + TILE_SIZE / 2; ghosts[1].dirX = -1; ghosts[1].dirY = 0;
+            ghosts[2].x = 8 * TILE_SIZE + TILE_SIZE / 2; ghosts[2].y = 10 * TILE_SIZE + TILE_SIZE / 2; ghosts[2].dirX = 0; ghosts[2].dirY = -1;
+            ghosts[3].x = 10 * TILE_SIZE + TILE_SIZE / 2; ghosts[3].y = 10 * TILE_SIZE + TILE_SIZE / 2; ghosts[3].dirX = 0; ghosts[3].dirY = 1;
+        }
+
+        function resetQuestionPool() {
+            questionPool = Array.from({ length: licenseQuestions.length }, (_, i) => i);
+            for (let i = questionPool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [questionPool[i], questionPool[j]] = [questionPool[j], questionPool[i]];
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('score-val').innerText = String(score).padStart(4, '0');
+            document.getElementById('high-score-val').innerText = String(Math.max(score, userStats.highScore)).padStart(4, '0');
+            document.getElementById('dots-val').innerText = `${dotsSessionCount}/30`;
+            document.getElementById('lives-val').innerText = lives;
+        }
+
+        function setPacmanDirection(dir) {
+            if (!isGameRunning || isPaused) return;
+            switch (dir) {
+                case 'up':    pacman.nextDirX = 0;  pacman.nextDirY = -1; break;
+                case 'down':  pacman.nextDirX = 0;  pacman.nextDirY = 1;  break;
+                case 'left':  pacman.nextDirX = -1; pacman.nextDirY = 0;  break;
+                case 'right': pacman.nextDirX = 1;  pacman.nextDirY = 0;  break;
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!isGameRunning || isPaused) return;
+
+            switch(e.key) {
+                case 'ArrowUp': case 'w': case 'W':
+                    e.preventDefault();
+                    setPacmanDirection('up'); break;
+                case 'ArrowDown': case 's': case 'S':
+                    e.preventDefault();
+                    setPacmanDirection('down'); break;
+                case 'ArrowLeft': case 'a': case 'A':
+                    e.preventDefault();
+                    setPacmanDirection('left'); break;
+                case 'ArrowRight': case 'd': case 'D':
+                    e.preventDefault();
+                    setPacmanDirection('right'); break;
+            }
+        });
+
+        // -------------------------------------------------------------
+        // MOBILE TOUCH: D-PAD + SWIPE + GESTURE LOCK
+        // -------------------------------------------------------------
+        (function initMobileControls() {
+            const dpadButtons = document.querySelectorAll('.dpad-btn');
+            const gameWrapper = document.querySelector('.game-wrapper');
+            const SWIPE_THRESHOLD = 24;
+            let swipeStartX = 0;
+            let swipeStartY = 0;
+            let swipeActive = false;
+
+            function bindHold(btn) {
+                const dir = btn.dataset.dir;
+                const press = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    btn.classList.add('active');
+                    setPacmanDirection(dir);
+                };
+                const release = (e) => {
+                    if (e) e.preventDefault();
+                    btn.classList.remove('active');
+                };
+                btn.addEventListener('touchstart', press, { passive: false });
+                btn.addEventListener('touchend', release, { passive: false });
+                btn.addEventListener('touchcancel', release, { passive: false });
+                btn.addEventListener('mousedown', press);
+                btn.addEventListener('mouseup', release);
+                btn.addEventListener('mouseleave', release);
+                btn.addEventListener('contextmenu', (e) => e.preventDefault());
+            }
+
+            dpadButtons.forEach(bindHold);
+
+            function onSwipeStart(e) {
+                if (!isGameRunning || isPaused) return;
+                const t = e.touches ? e.touches[0] : e;
+                swipeStartX = t.clientX;
+                swipeStartY = t.clientY;
+                swipeActive = true;
+            }
+
+            function onSwipeEnd(e) {
+                if (!swipeActive) return;
+                swipeActive = false;
+                const t = (e.changedTouches && e.changedTouches[0]) || e;
+                const dx = t.clientX - swipeStartX;
+                const dy = t.clientY - swipeStartY;
+                if (Math.abs(dx) < SWIPE_THRESHOLD && Math.abs(dy) < SWIPE_THRESHOLD) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    setPacmanDirection(dx > 0 ? 'right' : 'left');
+                } else {
+                    setPacmanDirection(dy > 0 ? 'down' : 'up');
+                }
+            }
+
+            if (gameWrapper) {
+                gameWrapper.addEventListener('touchstart', onSwipeStart, { passive: true });
+                gameWrapper.addEventListener('touchend', onSwipeEnd, { passive: true });
+            }
+
+            const blockGameGestures = (e) => {
+                if (!document.body.classList.contains('game-active')) return;
+                if (e.target.closest && e.target.closest('input, textarea, button.btn-option, button.start-btn, button.back-dash-btn, button.btn-level2-menu, button.btn-level2-dashboard')) {
+                    return;
+                }
+                e.preventDefault();
+            };
+
+            document.addEventListener('touchmove', blockGameGestures, { passive: false });
+            document.addEventListener('gesturestart', (e) => e.preventDefault());
+            document.addEventListener('dblclick', (e) => {
+                if (document.body.classList.contains('game-active')) e.preventDefault();
+            });
+        })();
+
+        function drawMaze() {
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let r = 0; r < ROWS; r++) {
+                // Safety guard: skip row if undefined (map shorter than ROWS)
+                if (!map[r]) continue;
+                for (let c = 0; c < COLS; c++) {
+                    const tile = map[r][c];
+                    const x = c * TILE_SIZE;
+                    const y = r * TILE_SIZE;
+
+                    if (tile === 1) {
+                        ctx.fillStyle = '#0a0a3c';
+                        ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                        ctx.strokeStyle = '#2121ff';
+                        ctx.lineWidth = 3;
+
+                        const topIsWall = (r > 0 && map[r-1][c] === 1);
+                        const bottomIsWall = (r < ROWS - 1 && map[r+1][c] === 1);
+                        const leftIsWall = (c > 0 && map[r][c-1] === 1);
+                        const rightIsWall = (c < COLS - 1 && map[r][c+1] === 1);
+
+                        ctx.beginPath();
+                        if (!topIsWall) { ctx.moveTo(x, y + 1.5); ctx.lineTo(x + TILE_SIZE, y + 1.5); }
+                        if (!bottomIsWall) { ctx.moveTo(x, y + TILE_SIZE - 1.5); ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE - 1.5); }
+                        if (!leftIsWall) { ctx.moveTo(x + 1.5, y); ctx.lineTo(x + 1.5, y + TILE_SIZE); }
+                        if (!rightIsWall) { ctx.moveTo(x + TILE_SIZE - 1.5, y); ctx.lineTo(x + TILE_SIZE - 1.5, y + TILE_SIZE); }
+                        ctx.stroke();
+
+                    } else if (tile === 2) {
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(x + TILE_SIZE/2, y + TILE_SIZE/2, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (tile === 3) {
+                        const pulse = Math.sin(Date.now() / 150) * 2;
+                        ctx.fillStyle = '#ffb8ae';
+                        ctx.beginPath();
+                        ctx.arc(x + TILE_SIZE/2, y + TILE_SIZE/2, 7 + pulse, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (tile === 4) {
+                        ctx.strokeStyle = '#ffb8ff';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(x, y + TILE_SIZE/2);
+                        ctx.lineTo(x + TILE_SIZE, y + TILE_SIZE/2);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function drawPacman() {
+            ctx.save();
+            ctx.translate(pacman.x, pacman.y);
+
+            let angle = 0;
+            if (pacman.dirX === 1) angle = 0;
+            else if (pacman.dirX === -1) angle = Math.PI;
+            else if (pacman.dirY === -1) angle = -Math.PI / 2;
+            else if (pacman.dirY === 1) angle = Math.PI / 2;
+
+            ctx.rotate(angle);
+
+            pacman.mouthAngle += pacman.mouthSpeed;
+            if (pacman.mouthAngle > 0.4 || pacman.mouthAngle < 0.05) {
+                pacman.mouthSpeed = -pacman.mouthSpeed;
+            }
+
+            ctx.fillStyle = selectedPacmanColor;
+            ctx.beginPath();
+            ctx.arc(0, 0, pacman.radius, pacman.mouthAngle * Math.PI, (2 - pacman.mouthAngle) * Math.PI);
+            ctx.lineTo(0, 0);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawGhosts() {
+            ghosts.forEach(g => {
+                ctx.save();
+                ctx.translate(g.x, g.y);
+
+                const isFrightened = frightenedTimer > 0;
+                ctx.fillStyle = isFrightened ? (frightenedTimer < 60 && Math.floor(Date.now() / 100) % 2 === 0 ? '#ffffff' : '#0000ff') : g.color;
+
+                ctx.beginPath();
+                ctx.arc(0, -2, 8, Math.PI, 0, false);
+                ctx.lineTo(8, 8);
+                ctx.lineTo(4, 5);
+                ctx.lineTo(0, 8);
+                ctx.lineTo(-4, 5);
+                ctx.lineTo(-8, 8);
+                ctx.closePath();
+                ctx.fill();
+
+                if (!isFrightened) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(-3, -3, 3, 0, Math.PI * 2);
+                    ctx.arc(3, -3, 3, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#0000ff';
+                    const pupilOffsetX = g.dirX * 1.5;
+                    const pupilOffsetY = g.dirY * 1.5;
+                    ctx.beginPath();
+                    ctx.arc(-3 + pupilOffsetX, -3 + pupilOffsetY, 1.5, 0, Math.PI * 2);
+                    ctx.arc(3 + pupilOffsetX, -3 + pupilOffsetY, 1.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#ffb8ae';
+                    ctx.fillRect(-4, -2, 2, 2);
+                    ctx.fillRect(2, -2, 2, 2);
+                    ctx.fillRect(-4, 2, 8, 1);
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function isTileWalkable(col, row, isGhost = false) {
+            if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return false;
+            const tile = map[row][col];
+            if (tile === 1) return false;
+            if (!isGhost && tile === 4) return false;
+            return true;
+        }
+
+        function updatePacman() {
+            const isCenteredX = (pacman.x - TILE_SIZE / 2) % TILE_SIZE === 0;
+            const isCenteredY = (pacman.y - TILE_SIZE / 2) % TILE_SIZE === 0;
+
+            const currentCol = Math.floor(pacman.x / TILE_SIZE);
+            const currentRow = Math.floor(pacman.y / TILE_SIZE);
+
+            if (isCenteredX && isCenteredY) {
+                if (pacman.nextDirX !== 0 || pacman.nextDirY !== 0) {
+                    if (isTileWalkable(currentCol + pacman.nextDirX, currentRow + pacman.nextDirY)) {
+                        pacman.dirX = pacman.nextDirX;
+                        pacman.dirY = pacman.nextDirY;
+                    }
+                }
+
+                if (!isTileWalkable(currentCol + pacman.dirX, currentRow + pacman.dirY)) {
+                    pacman.dirX = 0;
+                    pacman.dirY = 0;
+                }
+            }
+
+            pacman.x += pacman.dirX * pacman.speed;
+            pacman.y += pacman.dirY * pacman.speed;
+
+            if (pacman.x < 0) pacman.x = canvas.width - TILE_SIZE / 2;
+            if (pacman.x > canvas.width) pacman.x = TILE_SIZE / 2;
+
+            const centerC = Math.floor(pacman.x / TILE_SIZE);
+            const centerR = Math.floor(pacman.y / TILE_SIZE);
+
+            if (centerR >= 0 && centerR < ROWS && centerC >= 0 && centerC < COLS) {
+                const currentTile = map[centerR][centerC];
+
+                if (currentTile === 2) {
+                    map[centerR][centerC] = 0;
+                    score += 10;
+                    dotsEatenTotal++;
+                    dotsSessionCount++;
+
+                    updateHUD();
+                    checkQuestionTrigger();
+                    checkVictory();
+
+                } else if (currentTile === 3) {
+                    map[centerR][centerC] = 0;
+                    score += 50;
+                    frightenedTimer = 300;
+                    updateHUD();
+                }
+            }
+        }
+
+        function updateGhosts() {
+            if (frightenedTimer > 0) frightenedTimer--;
+
+            ghosts.forEach(g => {
+                const isCenteredX = (g.x - TILE_SIZE / 2) % TILE_SIZE === 0;
+                const isCenteredY = (g.y - TILE_SIZE / 2) % TILE_SIZE === 0;
+
+                const currentCol = Math.floor(g.x / TILE_SIZE);
+                const currentRow = Math.floor(g.y / TILE_SIZE);
+
+                if (isCenteredX && isCenteredY) {
+                    const directions = [
+                        { dx: 0, dy: -1 },
+                        { dx: 0, dy: 1 },
+                        { dx: -1, dy: 0 },
+                        { dx: 1, dy: 0 }
+                    ].filter(d => {
+                        if (d.dx === -g.dirX && d.dy === -g.dirY) return false;
+                        return isTileWalkable(currentCol + d.dx, currentRow + d.dy, true);
+                    });
+
+                    if (directions.length > 0) {
+                        const chosen = directions[Math.floor(Math.random() * directions.length)];
+                        g.dirX = chosen.dx;
+                        g.dirY = chosen.dy;
+                    } else {
+                        g.dirX = -g.dirX;
+                        g.dirY = -g.dirY;
+                    }
+                }
+
+                g.x += g.dirX * g.speed;
+                g.y += g.dirY * g.speed;
+
+                if (g.x < 0) g.x = canvas.width - TILE_SIZE / 2;
+                if (g.x > canvas.width) g.x = TILE_SIZE / 2;
+
+                const dist = Math.hypot(pacman.x - g.x, pacman.y - g.y);
+                if (dist < TILE_SIZE * 0.75) {
+                    if (frightenedTimer > 0) {
+                        score += 200;
+                        g.x = 9 * TILE_SIZE + TILE_SIZE / 2;
+                        g.y = 9 * TILE_SIZE + TILE_SIZE / 2;
+                        showFeedback('+200 FANTASMA COMIDO', false);
+                        updateHUD();
+                    } else {
+                        handlePacmanDeath();
+                    }
+                }
+            });
+        }
+
+        function handlePacmanDeath() {
+            lives--;
+            updateHUD();
+
+            if (lives <= 0) {
+                isGameRunning = false;
+                saveProfile();
+                document.getElementById('final-score').innerText = score;
+                document.getElementById('gameover-overlay').style.display = 'flex';
+            } else {
+                showFeedback('¡PERDISTE UNA VIDA!', true);
+                resetPositions();
+            }
+        }
+
+        function checkVictory() {
+            let dotsLeft = 0;
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    if (map[r][c] === 2 || map[r][c] === 3) dotsLeft++;
+                }
+            }
+            if (dotsLeft === 0) {
+                // Pause all movement and question timers immediately
+                isPaused = true;
+                isGameRunning = false;
+                stopQuestionTimer();
+
+                if (currentLevel === 2) {
+                    showLevel2Victory();
+                } else {
+                    document.getElementById('victory-score').innerText = score;
+                    document.getElementById('victory-modal').style.display = 'flex';
+                }
+            }
+        }
+
+        function showLevel2Victory() {
+            saveProfile();
+            document.getElementById('level2-victory-score').innerText = score;
+            document.getElementById('level2-victory-modal').style.display = 'flex';
+        }
+
+        function continueAfterLevel2() {
+            document.getElementById('level2-victory-modal').style.display = 'none';
+            returnToDashboard();
+        }
+
+        function nextLevel() {
+            document.getElementById('victory-modal').style.display = 'none';
+            if (currentLevel < LEVEL_MAPS.length) {
+                isGameRunning = true;
+                startGame(currentLevel + 1);
+            } else {
+                returnToDashboard();
+            }
+        }
+
+        function checkQuestionTrigger() {
+            if (dotsSessionCount >= 30) {
+                dotsSessionCount = 0;
+                triggerQuestionModal();
+            }
+        }
+
+        function stopQuestionTimer() {
+            if (questionTimerInterval !== null) {
+                clearInterval(questionTimerInterval);
+                questionTimerInterval = null;
+            }
+        }
+
+        function startQuestionTimer() {
+            stopQuestionTimer(); // Always clear any existing timer first (prevents double-interval bug)
+
+            let secondsLeft = QUESTION_TIME_LIMIT;
+            const timerNumber = document.getElementById('q-timer-number');
+            const timerBar   = document.getElementById('q-timer-bar');
+
+            // Reset display
+            timerNumber.textContent = secondsLeft;
+            timerNumber.className = 'timer-number';
+            timerBar.style.width  = '100%';
+            timerBar.className    = 'timer-bar-fill';
+
+            questionTimerInterval = setInterval(() => {
+                secondsLeft--;
+
+                // Update number
+                timerNumber.textContent = secondsLeft;
+
+                // Update bar width proportionally
+                const pct = (secondsLeft / QUESTION_TIME_LIMIT) * 100;
+                timerBar.style.width = pct + '%';
+
+                // Color shift: ≤7s → half (orange), ≤4s → urgent (red)
+                if (secondsLeft <= 4) {
+                    timerBar.className   = 'timer-bar-fill urgent';
+                    timerNumber.className = 'timer-number urgent';
+                } else if (secondsLeft <= 7) {
+                    timerBar.className   = 'timer-bar-fill half';
+                    timerNumber.className = 'timer-number';
+                }
+
+                // Time's up: treat as wrong answer (lose 1 life)
+                if (secondsLeft <= 0) {
+                    stopQuestionTimer();
+                    showFeedback('⏰ ¡TIEMPO AGOTADO! -1 VIDA', true);
+                    handleAnswer(false);
+                }
+            }, 1000);
+        }
+
+        function triggerQuestionModal() {
+            isPaused = true;
+
+            if (questionPool.length === 0) {
+                resetQuestionPool();
+            }
+            const qIndex = questionPool.pop();
+            const q = licenseQuestions[qIndex];
+
+            document.getElementById('q-title').innerText = q.title;
+            document.getElementById('q-text').innerText  = q.question;
+
+            const optsContainer = document.getElementById('q-options');
+            optsContainer.innerHTML = '';
+
+            q.options.forEach((optText, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option';
+                btn.innerText = `${i + 1}. ${optText}`;
+                btn.onclick = () => {
+                    stopQuestionTimer(); // Clear timer as soon as player clicks
+                    handleAnswer(i === q.correct);
+                };
+                optsContainer.appendChild(btn);
+            });
+
+            document.getElementById('question-modal').style.display = 'flex';
+
+            // Start the 15-second countdown AFTER modal is shown
+            startQuestionTimer();
+        }
+
+        function handleAnswer(isCorrect) {
+            stopQuestionTimer(); // Ensure timer is always cleared (safety net for timeout path)
+            document.getElementById('question-modal').style.display = 'none';
+
+            if (isCorrect) {
+                score += 500;
+                showFeedback('¡CORRECTO! +500 PTS BONUS LICENCIA', false);
+            } else {
+                lives--;
+                showFeedback('¡INCORRECTO! -1 VIDA', true);
+            }
+
+            updateHUD();
+
+            if (lives <= 0) {
+                isGameRunning = false;
+                saveProfile();
+                document.getElementById('final-score').innerText = score;
+                document.getElementById('gameover-overlay').style.display = 'flex';
+            } else {
+                isPaused = false;
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function showFeedback(text, isError) {
+            const banner = document.getElementById('feedback-banner');
+            banner.innerText = text;
+            banner.className = `feedback-banner ${isError ? 'feedback-error' : 'feedback-success'}`;
+            banner.style.display = 'block';
+
+            setTimeout(() => {
+                banner.style.display = 'none';
+            }, 2500);
+        }
+
+        function gameLoop() {
+            if (!isGameRunning || isPaused) return;
+
+            drawMaze();
+            drawPacman();
+            drawGhosts();
+
+            updatePacman();
+            updateGhosts();
+
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
